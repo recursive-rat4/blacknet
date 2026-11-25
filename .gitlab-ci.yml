@@ -17,7 +17,7 @@
 #
 
 .rust-llvm:
-  image: rust:1.99.1@sha256:931c2c0531a8b143e044f0f3914dfe802f15bb3d1955f0b657e9359327ac2ffc
+  image: rust:1.100.0@sha256:e84068000361bf3d4a5ba2b7647f62893528b1eb9f847d7a23b493f5ce8ea254
   variables:
     CARGO_HOME: ".cargo"
     CARGO_TERM_COLOR: always
