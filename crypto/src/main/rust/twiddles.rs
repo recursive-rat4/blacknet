@@ -1037,29 +1037,3 @@ impl Twiddles<1024> for FermatField {
     };
     const SCALE: Self = unsafe { Self::from_unchecked(-64) };
 }
-
-use crate::lm::LMField;
-
-impl Twiddles<16> for LMField {
-    const TWIDDLES: [Self; 16] = unsafe {
-        [
-            Self::from_unchecked(-1),
-            Self::from_unchecked(164394589713157382),
-            Self::from_unchecked(-6672317233346021),
-            Self::from_unchecked(-188572086883516754),
-            Self::from_unchecked(-60585525278328252),
-            Self::from_unchecked(-308902435942580400),
-            Self::from_unchecked(-405107564542978792),
-            Self::from_unchecked(-284512332650787490),
-            Self::from_unchecked(-14367867355629317),
-            Self::from_unchecked(357295439319264260),
-            Self::from_unchecked(215498592178481282),
-            Self::from_unchecked(163796263426462031),
-            Self::from_unchecked(90682448125091543),
-            Self::from_unchecked(360576767294661506),
-            Self::from_unchecked(19689610630266705),
-            Self::from_unchecked(-500389873844707634),
-        ]
-    };
-    const SCALE: Self = unsafe { Self::from_unchecked(-72057594037927938) };
-}

@@ -41,7 +41,6 @@ pub mod gf2;
 pub mod integer;
 pub mod johnsonlindenstrauss;
 pub mod latticegadget;
-pub mod lm;
 pub mod lpr;
 pub mod matrix;
 pub mod norm;

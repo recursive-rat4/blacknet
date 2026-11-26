@@ -16,7 +16,7 @@
  */
 
 use blacknet_crypto::algebra::{One, Zero};
-use blacknet_crypto::lm::LMField;
+use blacknet_crypto::pervushin::PervushinField;
 use blacknet_crypto::polynomial::{
     BinarityPolynomial, EqExtension, MaskingPolynomial, MultilinearExtension,
     interpolation::Interpolator,
@@ -30,7 +30,7 @@ use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use std::hint::black_box;
 
 const VARS: u32 = 15;
-type Z = LMField;
+type Z = PervushinField;
 type S = Blake2bSponge;
 type E = UniformDistribution;
 

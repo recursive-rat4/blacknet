@@ -22,7 +22,7 @@ from sympy.ntheory.residue_ntheory import nthroot_mod
 
 class TwiddleSpec(NamedTuple):
     cyclotomic_index: int
-    inertia_degree: int
+    split: int
 
 class IntegerRingSpec(NamedTuple):
     import_string: str
@@ -119,12 +119,7 @@ def write_rings_rust():
 ring_specs: list[IntegerRingSpec] = [
     IntegerRingSpec("crate::fermat::FermatField", "FermatField", 65537,
         [
-            TwiddleSpec(2048, 1),
-        ]
-    ),
-    IntegerRingSpec("crate::lm::LMField", "LMField", 1152921504606847009,
-        [
-            TwiddleSpec(128, 4),
+            TwiddleSpec(2048, 1024),
         ]
     ),
 ]
@@ -137,8 +132,8 @@ for ring in ring_specs:
     for extension in ring.extensions:
         assert is_power_of_two(extension.cyclotomic_index), "Non-power-of-two cyclotomic rings are not supported"
         cyclotomic_polynomial_degree = euler_phi(extension.cyclotomic_index)
-        assert cyclotomic_polynomial_degree % extension.inertia_degree == 0, "Non-integer split"
-        split = Integer(cyclotomic_polynomial_degree / extension.inertia_degree)
+        assert cyclotomic_polynomial_degree % extension.split == 0, "Fractional split"
+        split = extension.split
         primitive_root_of_unity = compute_primitive_root_of_unity(ring.modulus, 2 * split)
         brv = [compute_bitreversal(i, log(split, 2)) for i in range(0, split)]
         twiddles = [pow(primitive_root_of_unity, i, ring.modulus) for i in brv]

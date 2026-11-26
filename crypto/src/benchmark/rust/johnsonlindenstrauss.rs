@@ -20,7 +20,7 @@ use blacknet_crypto::matrix::DenseVector;
 use criterion::{Criterion, Throughput, criterion_group, criterion_main};
 use std::hint::black_box;
 
-type Z = blacknet_crypto::lm::LMField;
+type Z = blacknet_crypto::pervushin::PervushinField;
 type DRG = blacknet_crypto::symmetric::Blake2bSponge;
 
 const N: u32 = 1024;
