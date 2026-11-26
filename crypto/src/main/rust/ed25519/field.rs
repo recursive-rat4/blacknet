@@ -78,7 +78,7 @@ impl Field25519 {
 
     fn reduce_512(x: UInt512) -> UInt256 {
         let mut c: bool = false;
-        let mut x = x.limbs();
+        let mut x = x.to_limbs();
         let mut y: [u64; 4] = array::from_fn(|i| {
             let ll = x[i + 4] as u128 * 38;
             (x[i], c) = x[i].carrying_add(ll as u64, c);

@@ -185,7 +185,11 @@ impl<const N: usize> BigInt<N> {
         self.limbs[0] & 1 == 1
     }
 
-    pub const fn limbs(self) -> [u64; N] {
+    pub const fn as_limbs(&self) -> &[u64; N] {
+        &self.limbs
+    }
+
+    pub const fn to_limbs(self) -> [u64; N] {
         self.limbs
     }
 
@@ -452,6 +456,13 @@ impl<const N: usize> PartialOrd for BigInt<N> {
     #[inline]
     fn partial_cmp(&self, rps: &Self) -> Option<Ordering> {
         Some(self.cmp(rps))
+    }
+}
+
+impl<const N: usize> AsRef<[u64; N]> for BigInt<N> {
+    #[inline]
+    fn as_ref(&self) -> &[u64; N] {
+        &self.limbs
     }
 }
 

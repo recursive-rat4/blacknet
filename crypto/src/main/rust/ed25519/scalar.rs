@@ -78,7 +78,7 @@ impl Scalar25519 {
     }
 
     fn from_form(x: UInt256) -> UInt256 {
-        let limbs = x.limbs();
+        let limbs = x.to_limbs();
         Self::reduce_mul(UInt512::from([
             limbs[0], limbs[1], limbs[2], limbs[3], 0, 0, 0, 0,
         ]))
@@ -90,14 +90,14 @@ impl Scalar25519 {
     }
 
     fn reduce_mul(x: UInt512) -> UInt256 {
-        let mut limbs = x.limbs();
+        let mut limbs = x.to_limbs();
         // Montgomery reduction
         let mut c: u128 = 0;
         for i in 0..4 {
             let mut ll: u128 = 0;
             let l = limbs[i].wrapping_mul(Self::RN);
             for j in 0..4 {
-                ll += l as u128 * Self::MODULUS.limbs()[j] as u128 + limbs[i + j] as u128;
+                ll += l as u128 * Self::MODULUS.as_limbs()[j] as u128 + limbs[i + j] as u128;
                 limbs[i + j] = ll as u64;
                 ll >>= u64::BITS;
             }
