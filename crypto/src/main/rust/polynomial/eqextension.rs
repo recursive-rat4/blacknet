@@ -15,12 +15,12 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::algebra::{Double, RingOps, UnitalRing};
+use crate::algebra::{Double, ExtensionField, RingOps, UnitalAlgebra, UnitalRing};
+use crate::gf2::GF2;
 use crate::matrix::DenseVector;
 use crate::polynomial::{MultivariatePolynomial, Point, Polynomial};
 use crate::symmetric::sponge::{Absorb, Sponge, Squeeze, SqueezeWithSize};
-use alloc::vec;
-use alloc::vec::Vec;
+use alloc::{vec, vec::Vec};
 use core::iter::zip;
 use core::ops::{Mul, MulAssign, Neg};
 use serde::{Deserialize, Serialize};
@@ -39,47 +39,38 @@ impl<R: UnitalRing> EqExtension<R> {
     }
 }
 
-impl<R: UnitalRing + Clone> EqExtension<R>
+impl<F: ExtensionField<GF2> + Clone> EqExtension<F>
 where
-    for<'a> &'a R: RingOps<R>,
+    for<'a> &'a F: RingOps<F>,
 {
     /// Evaluate over the unit hypercube.
-    pub fn basis(coefficients: &[R]) -> Vec<R> {
-        Self::evaluate(coefficients, R::ONE)
+    pub fn basis(coefficients: &[F]) -> Vec<F> {
+        Self::evaluate(coefficients, F::ONE)
     }
 
     /// Evaluate over a hypercube.
-    pub fn hypercube(&self) -> DenseVector<R> {
+    pub fn hypercube(&self) -> DenseVector<F> {
         Self::evaluate(&self.coefficients, self.z.clone()).into()
     }
 
-    pub fn hypercube_with_var<const VAL: i8>(&self) -> DenseVector<R>
-    where
-        R: From<u8>,
-    {
+    pub fn hypercube_with_var<const VAL: i8>(&self) -> DenseVector<F> {
         let z = self.z_with_var::<VAL>();
         Self::evaluate(&self.coefficients[1..], z).into()
     }
 
-    #[rustfmt::skip]
-    fn z_with_var<const VAL: i8>(&self) -> R
-    where
-        R: From<u8>,
-    {
+    fn z_with_var<const VAL: i8>(&self) -> F {
         match VAL {
-            -2 => &self.z * (R::from(3) - &self.coefficients[0] - (&self.coefficients[0]).double().double()),
-            -1 => &self.z * (R::from(2) - &self.coefficients[0] - (&self.coefficients[0]).double()),
-            0 => &self.z * (R::ONE - &self.coefficients[0]),
+            // 2ab - a - b + 1
+            0 => &self.z * (&self.coefficients[0] + F::ONE),
             1 => &self.z * &self.coefficients[0],
-            2 => &self.z * ((&self.coefficients[0]).double() + &self.coefficients[0] - R::ONE),
-            3 => &self.z * ((&self.coefficients[0]).double().double() + &self.coefficients[0] - R::from(2)),
-            4 => &self.z * ((&self.coefficients[0]).double().double().double() - &self.coefficients[0] - R::from(3)),
+            2 => &self.z * (&self.coefficients[0] + F::GEN + F::ONE),
+            3 => &self.z * (&self.coefficients[0] + F::GEN),
             _ => unimplemented!("z_with_var for val = {VAL}"),
         }
     }
 
-    fn evaluate(coefficients: &[R], z: R) -> Vec<R> {
-        let mut r = vec![R::ZERO; 1 << coefficients.len()];
+    fn evaluate(coefficients: &[F], z: F) -> Vec<F> {
+        let mut r = vec![F::ZERO; 1 << coefficients.len()];
         r[0] = z;
         let mut j = 1;
         for i in (0..coefficients.len()).rev() {
@@ -112,32 +103,32 @@ impl<R: UnitalRing> From<Vec<R>> for EqExtension<R> {
     }
 }
 
-impl<R: UnitalRing> Polynomial for EqExtension<R>
+impl<A: UnitalAlgebra<GF2>> Polynomial for EqExtension<A>
 where
-    for<'a> &'a R: RingOps<R>,
+    for<'a> &'a A: RingOps<A>,
 {
-    type Coefficient = R;
-    type Point = Point<R>;
+    type Coefficient = A;
+    type Point = Point<A>;
 
-    fn point(&self, point: &Point<R>) -> R {
+    fn point(&self, point: &Point<A>) -> A {
         debug_assert_eq!(self.coefficients.len(), point.dimension() as usize);
         &self.z
             * zip(&self.coefficients, point)
-                .map(|(c, p)| (c * p).double() - c - p + R::ONE)
-                .product::<R>()
+                .map(|(c, p)| c + p + A::ONE)
+                .product::<A>()
     }
 }
 
-impl<R: UnitalRing + Clone + From<u8>> MultivariatePolynomial for EqExtension<R>
+impl<F: ExtensionField<GF2> + Clone> MultivariatePolynomial for EqExtension<F>
 where
-    for<'a> &'a R: RingOps<R>,
+    for<'a> &'a F: RingOps<F>,
 {
-    fn bind(&mut self, value: &R) {
+    fn bind(&mut self, value: &F) {
         let c0 = self.coefficients.remove(0);
-        self.z *= (&c0 * value).double() - c0 - value + R::ONE;
+        self.z *= c0 + value + F::ONE;
     }
 
-    fn sum_with_var<const VAL: i8>(&self) -> R {
+    fn sum_with_var<const VAL: i8>(&self) -> F {
         self.z_with_var::<VAL>()
     }
 
@@ -150,53 +141,41 @@ where
     }
 }
 
-impl<R: UnitalRing> Double for EqExtension<R> {
+impl<A: UnitalAlgebra<GF2>> Double for EqExtension<A> {
     type Output = Self;
 
     fn double(self) -> Self::Output {
         Self {
             coefficients: self.coefficients,
-            z: self.z.double(),
+            z: A::ZERO,
         }
     }
 }
 
-impl<R: UnitalRing + Clone> Double for &EqExtension<R>
-where
-    for<'a> &'a R: RingOps<R>,
-{
-    type Output = EqExtension<R>;
+impl<A: UnitalAlgebra<GF2> + Clone> Double for &EqExtension<A> {
+    type Output = EqExtension<A>;
 
     fn double(self) -> Self::Output {
         Self::Output {
-            coefficients: self.coefficients.clone(),
-            z: (&self.z).double(),
+            coefficients: vec![A::ZERO; self.coefficients.len()],
+            z: A::ZERO,
         }
     }
 }
 
-impl<R: UnitalRing> Neg for EqExtension<R> {
+impl<A: UnitalAlgebra<GF2>> Neg for EqExtension<A> {
     type Output = Self;
 
     fn neg(self) -> Self::Output {
-        Self {
-            coefficients: self.coefficients,
-            z: -self.z,
-        }
+        self
     }
 }
 
-impl<R: UnitalRing + Clone> Neg for &EqExtension<R>
-where
-    for<'a> &'a R: RingOps<R>,
-{
-    type Output = EqExtension<R>;
+impl<A: UnitalAlgebra<GF2> + Clone> Neg for &EqExtension<A> {
+    type Output = EqExtension<A>;
 
     fn neg(self) -> Self::Output {
-        Self::Output {
-            coefficients: self.coefficients.clone(),
-            z: -&self.z,
-        }
+        self.clone()
     }
 }
 

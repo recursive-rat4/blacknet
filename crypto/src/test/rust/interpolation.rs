@@ -18,53 +18,26 @@
 use blacknet_crypto::polynomial::{UnivariatePolynomial, interpolation::*};
 
 #[test]
-fn balanced() {
+fn sequential() {
     type Z = blacknet_crypto::pervushin::PervushinField;
 
     let p1 = UnivariatePolynomial::from([2, 3].map(Z::from));
     let p2 = UnivariatePolynomial::from([2, 3, 5].map(Z::from));
     let p3 = UnivariatePolynomial::from([2, 3, 5, 7].map(Z::from));
-    let p4 = UnivariatePolynomial::from([2, 3, 5, 7, 11].map(Z::from));
-    let p5 = UnivariatePolynomial::from([2, 3, 5, 7, 11, 13].map(Z::from));
 
-    let interpolator = Interpolator::<Z>::degree_1().unwrap();
+    let interpolator = Interpolator::<Z>::sequential(Z::from(0), 2).unwrap();
     assert_eq!(interpolator.interpolate(&[Z::from(2), Z::from(5)]), p1);
 
-    let interpolator = Interpolator::<Z>::degree_2().unwrap();
+    let interpolator = Interpolator::<Z>::sequential(Z::from(-1), 3).unwrap();
     assert_eq!(
         interpolator.interpolate(&[Z::from(4), Z::from(2), Z::from(10)]),
         p2
     );
 
-    let interpolator = Interpolator::<Z>::degree_3().unwrap();
+    let interpolator = Interpolator::<Z>::sequential(Z::from(-1), 4).unwrap();
     assert_eq!(
         interpolator.interpolate(&[Z::from(-3), Z::from(2), Z::from(17), Z::from(84)]),
         p3
-    );
-
-    let interpolator = Interpolator::<Z>::degree_4().unwrap();
-    assert_eq!(
-        interpolator.interpolate(&[
-            Z::from(136),
-            Z::from(8),
-            Z::from(2),
-            Z::from(28),
-            Z::from(260)
-        ]),
-        p4
-    );
-
-    let interpolator = Interpolator::<Z>::degree_5().unwrap();
-    assert_eq!(
-        interpolator.interpolate(&[
-            Z::from(-280),
-            Z::from(-5),
-            Z::from(2),
-            Z::from(41),
-            Z::from(676),
-            Z::from(4295)
-        ]),
-        p5
     );
 }
 

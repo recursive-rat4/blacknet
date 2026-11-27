@@ -15,7 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use blacknet_crypto::algebra::{One, Zero};
+use blacknet_crypto::algebra::{Double, One, Zero};
 use blacknet_crypto::assigner::polynomial::EqExtension as Assigner;
 use blacknet_crypto::circuit::builder::{CircuitBuilder, VariableKind};
 use blacknet_crypto::circuit::polynomial::{EqExtension as Circuit, Point as PointCircuit};
@@ -25,77 +25,72 @@ use blacknet_crypto::polynomial::{
 };
 use core::assert_matches;
 
-type R = blacknet_crypto::pervushin::PervushinField;
+type R = blacknet_crypto::gf2::RijndaelField;
 
 #[test]
 fn meta() {
-    let eq = EqExtension::from([1, 0, 0].map(R::from));
+    let eq = EqExtension::from([1, 0, 0].map(R::new));
     assert_eq!(eq.degree(), 1);
     assert_eq!(eq.variables(), 3);
 }
 
 #[test]
+fn dbl() {
+    let a = EqExtension::from([3, 5, 7, 11].map(R::new));
+    let r = Point::from([17, 23, 29, 31].map(R::new));
+    assert_eq!((&a).double().point(&r), a.point(&r).double());
+}
+
+#[test]
 fn neg() {
-    let a = EqExtension::from([3, 5, 7, 11].map(R::from));
-    let r = Point::from([17, 23, 29, 31].map(R::from));
+    let a = EqExtension::from([3, 5, 7, 11].map(R::new));
+    let r = Point::from([17, 23, 29, 31].map(R::new));
     assert_eq!(-(a.point(&r)), (-a).point(&r));
 }
 
 #[test]
 fn mul() {
-    let a = EqExtension::from([2, 3, 5, 7].map(R::from));
-    let b = R::from(11);
-    let r = Point::from([13, 17, 23, 27].map(R::from));
+    let a = EqExtension::from([2, 3, 5, 7].map(R::new));
+    let b = R::new(11);
+    let r = Point::from([13, 17, 23, 27].map(R::new));
     assert_eq!(a.point(&r) * b, (a * b).point(&r));
 }
 
 #[test]
 fn bind() {
-    let eq1 = EqExtension::from([2, 3, 4].map(R::from));
-    let r1 = Point::from([5, 6, 7].map(R::from));
+    let eq1 = EqExtension::from([2, 3, 4].map(R::new));
+    let r1 = Point::from([5, 6, 7].map(R::new));
     let mut eq2 = eq1.clone();
-    eq2.bind(&R::from(5));
-    let r2 = Point::from([6, 7].map(R::from));
+    eq2.bind(&R::new(5));
+    let r2 = Point::from([6, 7].map(R::new));
     let mut eq3 = eq2.clone();
-    eq3.bind(&R::from(6));
-    let r3 = Point::from([7].map(R::from));
+    eq3.bind(&R::new(6));
+    let r3 = Point::from([7].map(R::new));
     assert_eq!(eq2.point(&r2), eq1.point(&r1));
     assert_eq!(eq3.point(&r3), eq1.point(&r1));
 
     let mut eq = eq1.clone();
-    eq.bind(&R::from(-2));
-    let evaluations = eq1.hypercube_with_var::<-2>();
-    assert_eq!(evaluations, eq.hypercube());
-    eq = eq1.clone();
-    eq.bind(&R::from(-1));
-    let evaluations = eq1.hypercube_with_var::<-1>();
-    assert_eq!(evaluations, eq.hypercube());
-    eq = eq1.clone();
-    eq.bind(&R::from(0));
+    eq.bind(&R::new(0));
     let evaluations = eq1.hypercube_with_var::<0>();
     assert_eq!(evaluations, eq.hypercube());
     eq = eq1.clone();
-    eq.bind(&R::from(1));
+    eq.bind(&R::new(1));
     let evaluations = eq1.hypercube_with_var::<1>();
     assert_eq!(evaluations, eq.hypercube());
     eq = eq1.clone();
-    eq.bind(&R::from(2));
+    eq.bind(&R::new(2));
     let evaluations = eq1.hypercube_with_var::<2>();
     assert_eq!(evaluations, eq.hypercube());
     eq = eq1.clone();
-    eq.bind(&R::from(3));
+    eq.bind(&R::new(3));
     let evaluations = eq1.hypercube_with_var::<3>();
-    assert_eq!(evaluations, eq.hypercube());
-    eq = eq1.clone();
-    eq.bind(&R::from(4));
-    let evaluations = eq1.hypercube_with_var::<4>();
     assert_eq!(evaluations, eq.hypercube());
 }
 
 #[test]
 fn point() {
     let hc = Hypercube::new(3);
-    let a = Point::<R>::from([1, 0, 0].map(R::from));
+    let a = Point::<R>::from([1, 0, 0].map(R::new));
     let eq = EqExtension::<R>::from(a.coordinates().clone());
     hc.iter_vertex().for_each(|b| {
         if a == b {
@@ -109,7 +104,7 @@ fn point() {
 #[test]
 fn hypercube() {
     let hc = Hypercube::new(3);
-    let a = Vec::<R>::from([1, 0, 0].map(R::from));
+    let a = Vec::<R>::from([1, 0, 0].map(R::new));
     let eq = EqExtension::<R>::from(a);
     let pis = eq.hypercube();
     hc.iter_index().for_each(|i| {
@@ -123,9 +118,9 @@ fn hypercube() {
 
 #[test]
 fn circuit_point() {
-    let coefficients_plain = [2, 3, 5].map(R::from);
+    let coefficients_plain = [2, 3, 5].map(R::new);
     let eq_plain = EqExtension::<R>::from(coefficients_plain);
-    let x_plain = Point::<R>::from([7, 11, 13].map(R::from));
+    let x_plain = Point::<R>::from([7, 11, 13].map(R::new));
     let y_plain = eq_plain.point(&x_plain);
 
     let circuit = CircuitBuilder::<R>::r1cs();
@@ -150,7 +145,7 @@ fn circuit_point() {
 
 #[test]
 fn circuit_hypercube() {
-    let coefficients_plain = [29, 31, 37].map(R::from);
+    let coefficients_plain = [29, 31, 37].map(R::new);
     let eq_plain = EqExtension::<R>::from(coefficients_plain);
     let y_plain = eq_plain.hypercube();
 

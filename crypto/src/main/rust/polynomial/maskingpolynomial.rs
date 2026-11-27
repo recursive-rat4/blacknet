@@ -15,7 +15,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::algebra::{Double, RingOps, UnitalRing};
+use crate::algebra::{ExtensionField, RingOps, UnitalAlgebra, UnitalRing};
+use crate::gf2::GF2;
 use crate::matrix::DenseVector;
 use crate::polynomial::{InBasis, MultivariatePolynomial, Point, Polynomial};
 use alloc::vec::Vec;
@@ -43,24 +44,20 @@ impl<R: UnitalRing> MaskingPolynomial<R> {
     }
 }
 
-impl<R: UnitalRing + Clone> MaskingPolynomial<R>
-where
-    for<'a> &'a R: RingOps<R>,
-{
+impl<A: UnitalAlgebra<GF2> + Clone> MaskingPolynomial<A> {
     /// Sum over the unit hypercube.
-    pub fn sum(&self) -> R {
-        let sigma = &self.coefficients[0];
-        if self.variables == 0 {
-            return sigma.clone();
+    pub fn sum(&self) -> A {
+        if self.variables >= 2 {
+            A::ZERO
+        } else if self.variables == 1 {
+            self.coefficients[1..].iter().sum::<A>()
+        } else {
+            self.coefficients[0].clone()
         }
-        let sigmas = self.coefficients[1..].iter().sum::<R>();
-        let mut k = R::ONE;
-        for _ in 1..self.variables {
-            k = k.double();
-        }
-        k * (sigma.double() + sigmas)
     }
+}
 
+impl<R: UnitalRing + Clone> MaskingPolynomial<R> {
     fn eval(univariate: &[R], point: &R) -> R {
         // Horner method
         let mut accum = univariate[univariate.len() - 1].clone();
@@ -107,11 +104,11 @@ where
     }
 }
 
-impl<R: UnitalRing + Clone> MultivariatePolynomial for MaskingPolynomial<R>
+impl<F: ExtensionField<GF2> + Clone> MultivariatePolynomial for MaskingPolynomial<F>
 where
-    for<'a> &'a R: RingOps<R>,
+    for<'a> &'a F: RingOps<F>,
 {
-    fn bind(&mut self, value: &R) {
+    fn bind(&mut self, value: &F) {
         self.variables -= 1;
         let new_len = self.coefficients.len() - self.degree as usize;
         let univariate = &self.coefficients[new_len..];
@@ -120,66 +117,30 @@ where
         self.coefficients.truncate(new_len);
     }
 
-    fn sum_with_var<const VAL: i8>(&self) -> R {
+    fn sum_with_var<const VAL: i8>(&self) -> F {
         let len = self.coefficients.len() - self.degree as usize;
         let univariate = &self.coefficients[len..];
 
         let sigma = match VAL {
-            -2 => {
-                let mut sigma = -(&univariate[0]).double();
-                for (i, coefficient) in univariate.iter().enumerate().skip(1) {
-                    let mut cp = coefficient.double();
-                    for _ in 0..i {
-                        cp = cp.double();
-                    }
-                    if i & 1 == 0 {
-                        sigma -= cp;
-                    } else {
-                        sigma += cp;
-                    }
-                }
-                &self.coefficients[0] + sigma
-            }
-            -1 => univariate.iter().enumerate().fold(
-                self.coefficients[0].clone(),
-                |accum, (i, coefficient)| {
-                    if i & 1 == 0 {
-                        accum - coefficient
-                    } else {
-                        accum + coefficient
-                    }
-                },
-            ),
             0 => self.coefficients[0].clone(),
-            1 => &self.coefficients[0] + univariate.iter().sum::<R>(),
+            1 => &self.coefficients[0] + univariate.iter().sum::<F>(),
             2 => {
-                let mut sigma = (&univariate[0]).double();
+                let mut sigma = univariate[0].mul_by_gen();
                 for (i, coefficient) in univariate.iter().enumerate().skip(1) {
-                    let mut cp = coefficient.double();
+                    let mut cp = coefficient.mul_by_gen();
                     for _ in 0..i {
-                        cp = cp.double();
+                        cp = cp.mul_by_gen();
                     }
                     sigma += cp;
                 }
                 &self.coefficients[0] + sigma
             }
             3 => {
-                let mut sigma = (&univariate[0]).double() + &univariate[0];
+                let mut sigma = univariate[0].mul_by_gen() + &univariate[0];
                 for (i, coefficient) in univariate.iter().enumerate().skip(1) {
-                    let mut cp = coefficient.double() + coefficient;
+                    let mut cp = coefficient.mul_by_gen() + coefficient;
                     for _ in 0..i {
-                        cp = (&cp).double() + cp;
-                    }
-                    sigma += cp;
-                }
-                &self.coefficients[0] + sigma
-            }
-            4 => {
-                let mut sigma = (&univariate[0]).double().double();
-                for (i, coefficient) in univariate.iter().enumerate().skip(1) {
-                    let mut cp = coefficient.double().double();
-                    for _ in 0..i {
-                        cp = cp.double().double();
+                        cp = cp.mul_by_gen() + cp;
                     }
                     sigma += cp;
                 }
@@ -192,9 +153,9 @@ where
             return sigma;
         }
 
-        let sigmas = self.coefficients[1..len].iter().sum::<R>();
+        let sigmas = self.coefficients[1..len].iter().sum::<F>();
 
-        let mut k = R::ONE;
+        let mut k = F::ONE;
         for _ in 2..self.variables {
             k = k.double();
         }

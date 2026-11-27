@@ -15,7 +15,10 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::algebra::{CommutativeRing, DivisionRing, DivisionRingOps, IntegerModRing, UnitalRing};
+use crate::algebra::{
+    CommutativeAlgebra, CommutativeRing, DivisionAlgebra, DivisionRing, DivisionRingOps,
+    IntegerModRing, UnitalAlgebra, UnitalRing,
+};
 use crate::branchless::BlOption;
 use core::ops::Div;
 
@@ -65,3 +68,15 @@ pub trait PrimeField
 }
 
 impl<F: Field + IntegerModRing> PrimeField for F {}
+
+#[rustfmt::skip]
+pub trait ExtensionField<F: Field>
+    : Field
+    + UnitalAlgebra<F>
+    + CommutativeAlgebra<F>
+    + DivisionAlgebra<F>
+{
+    fn mul_by_gen(&self) -> Self;
+
+    const GEN: Self;
+}

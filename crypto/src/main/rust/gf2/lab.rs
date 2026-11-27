@@ -16,9 +16,9 @@
  */
 
 use crate::algebra::{
-    AdditiveCommutativeMagma, AdditiveSemigroup, Algebra, DivisionSemiring, Double, Inv, LeftOne,
-    LeftZero, MultiplicativeCommutativeMagma, MultiplicativeSemigroup, One, RightOne, RightZero,
-    Semimodule, Set, Square, Trace, Zero,
+    AdditiveCommutativeMagma, AdditiveSemigroup, Algebra, DivisionSemiring, Double, ExtensionField,
+    Inv, LeftOne, LeftZero, MultiplicativeCommutativeMagma, MultiplicativeSemigroup, One, RightOne,
+    RightZero, Semimodule, Set, Square, Trace, Zero,
 };
 use crate::branchless::{BlAssign, BlEq, BlOption, BlSelect};
 use crate::gf2::{GF2, clmul192, clsqr192};
@@ -535,6 +535,23 @@ impl DivisionSemiring for LabField {}
 impl Semimodule<GF2> for LabField {}
 
 impl Algebra<GF2> for LabField {}
+
+impl ExtensionField<GF2> for LabField {
+    fn mul_by_gen(&self) -> Self {
+        let coefficient = self.coefficients[2] >> 33;
+        let mask = coefficient.wrapping_neg();
+        let coefficients = [
+            mask & 0x1 ^ self.coefficients[0] << 1,
+            mask & 0x20000 ^ self.coefficients[1] << 1 | self.coefficients[0] >> 63,
+            self.coefficients[2] << 1 & 0x3FFFFFFFF | self.coefficients[1] >> 63,
+        ];
+        Self { coefficients }
+    }
+
+    const GEN: Self = Self {
+        coefficients: [2, 0, 0],
+    };
+}
 
 impl BlAssign for LabField {
     fn bl_assign(&mut self, rps: Self, condition: bool) {

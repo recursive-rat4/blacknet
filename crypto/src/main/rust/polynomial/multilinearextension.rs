@@ -15,14 +15,15 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::algebra::{Double, RingOps, UnitalRing};
+use crate::algebra::{Double, ExtensionField, RingOps, UnitalAlgebra, UnitalRing};
+use crate::gf2::GF2;
 use crate::matrix::{DenseMatrix, DenseVector};
 use crate::polynomial::{
     EqExtension, InBasis, MultivariatePolynomial, Point, Polynomial, TensorBasis,
 };
 use crate::symmetric::sponge::{Absorb, Sponge, Squeeze, SqueezeWithSize};
 use alloc::borrow::{Borrow, BorrowMut};
-use alloc::vec::Vec;
+use alloc::{vec, vec::Vec};
 use core::iter::zip;
 use core::ops::{
     Add, AddAssign, Deref, DerefMut, Index, IndexMut, Mul, MulAssign, Neg, Sub, SubAssign,
@@ -37,25 +38,21 @@ pub struct MultilinearExtension<R: UnitalRing> {
     coefficients: Vec<R>,
 }
 
-impl<R: UnitalRing + Clone> MultilinearExtension<R> {
-    pub fn hypercube_with_var<const VAL: i8>(&self) -> DenseVector<R>
+impl<F: ExtensionField<GF2> + Clone> MultilinearExtension<F> {
+    pub fn hypercube_with_var<const VAL: i8>(&self) -> DenseVector<F>
     where
-        for<'a> &'a R: RingOps<R>,
+        for<'a> &'a F: RingOps<F>,
     {
         let (left, right) = self.coefficients.split_at(self.coefficients.len() >> 1);
         match VAL {
-            -2 => zip(left, right)
-                .map(|(l, r)| l + l.double() - r.double())
-                .collect(),
-            -1 => zip(left, right).map(|(l, r)| l.double() - r).collect(),
+            // l + (r - l) * e
             0 => left.into(),
             1 => right.into(),
-            2 => zip(left, right).map(|(l, r)| r.double() - l).collect(),
-            3 => zip(left, right)
-                .map(|(l, r)| r + r.double() - l.double())
+            2 => zip(left, right)
+                .map(|(l, r)| l + (l + r).mul_by_gen())
                 .collect(),
-            4 => zip(left, right)
-                .map(|(l, r)| r.double().double() - l.double() - l)
+            3 => zip(left, right)
+                .map(|(l, r)| r + (l + r).mul_by_gen())
                 .collect(),
             _ => unimplemented!("hypercube_with_var for val = {VAL}"),
         }
@@ -281,33 +278,28 @@ where
     }
 }
 
-impl<R: UnitalRing + Clone> MultivariatePolynomial for MultilinearExtension<R>
+impl<F: ExtensionField<GF2> + Clone> MultivariatePolynomial for MultilinearExtension<F>
 where
-    for<'a> &'a R: RingOps<R>,
+    for<'a> &'a F: RingOps<F>,
 {
-    fn bind(&mut self, e: &R) {
+    fn bind(&mut self, e: &F) {
         let new_len = self.coefficients.len() >> 1;
         let (left, right) = self.coefficients.split_at_mut(new_len);
         zip(left, right).for_each(|(l, r)| *l += (&*r - &*l) * e);
         self.coefficients.truncate(new_len);
     }
 
-    fn sum_with_var<const VAL: i8>(&self) -> R {
+    fn sum_with_var<const VAL: i8>(&self) -> F {
         let (left, right) = self.coefficients.split_at(self.coefficients.len() >> 1);
         match VAL {
-            -2 => zip(left, right)
-                .map(|(l, r)| l + l.double() - r.double())
-                .sum::<R>(),
-            -1 => zip(left, right).map(|(l, r)| l.double() - r).sum::<R>(),
-            0 => left.iter().sum::<R>(),
-            1 => right.iter().sum::<R>(),
-            2 => zip(left, right).map(|(l, r)| r.double() - l).sum::<R>(),
+            0 => left.iter().sum::<F>(),
+            1 => right.iter().sum::<F>(),
+            2 => zip(left, right)
+                .map(|(l, r)| l + (l + r).mul_by_gen())
+                .sum::<F>(),
             3 => zip(left, right)
-                .map(|(l, r)| r + r.double() - l.double())
-                .sum::<R>(),
-            4 => zip(left, right)
-                .map(|(l, r)| r.double().double() - l.double() - l)
-                .sum::<R>(),
+                .map(|(l, r)| r + (l + r).mul_by_gen())
+                .sum::<F>(),
             _ => unimplemented!("sum_with_var for val = {VAL}"),
         }
     }
@@ -322,32 +314,32 @@ where
 }
 
 /// In Lagrange basis.
-impl<R: UnitalRing + Clone> InBasis for MultilinearExtension<R>
+impl<F: ExtensionField<GF2> + Clone> InBasis for MultilinearExtension<F>
 where
-    for<'a> &'a R: RingOps<R>,
+    for<'a> &'a F: RingOps<F>,
 {
-    fn basis(&self, point: &Point<R>) -> DenseVector<R> {
+    fn basis(&self, point: &Point<F>) -> DenseVector<F> {
         debug_assert_eq!(self.coefficients.len(), 1 << point.dimension());
-        EqExtension::<R>::basis(point).into()
+        EqExtension::<F>::basis(point).into()
     }
 }
 
-impl<R: UnitalRing + Clone> TensorBasis for MultilinearExtension<R>
+impl<F: ExtensionField<GF2> + Clone> TensorBasis for MultilinearExtension<F>
 where
-    for<'a> &'a R: RingOps<R>,
+    for<'a> &'a F: RingOps<F>,
 {
     fn tensor_basis(
         &self,
-        point: &Point<R>,
+        point: &Point<F>,
         m: usize,
         n: usize,
-    ) -> (DenseVector<R>, DenseVector<R>) {
+    ) -> (DenseVector<F>, DenseVector<F>) {
         debug_assert!(self.coefficients.len() == 1 << point.dimension());
         debug_assert!(self.coefficients.len() == m * n);
         let (left, right) = point.split_at(m.trailing_zeros() as usize);
         (
-            EqExtension::<R>::basis(left).into(),
-            EqExtension::<R>::basis(right).into(),
+            EqExtension::<F>::basis(left).into(),
+            EqExtension::<F>::basis(right).into(),
         )
     }
 }
@@ -370,49 +362,39 @@ impl<R: UnitalRing> AddAssign for MultilinearExtension<R> {
     }
 }
 
-impl<R: UnitalRing> Double for MultilinearExtension<R> {
+impl<A: UnitalAlgebra<GF2>> Double for MultilinearExtension<A> {
     type Output = Self;
 
     fn double(self) -> Self::Output {
         Self {
-            coefficients: self.coefficients.into_iter().map(Double::double).collect(),
+            coefficients: self.coefficients.into_iter().map(|_| A::ZERO).collect(),
         }
     }
 }
 
-impl<R: UnitalRing> Double for &MultilinearExtension<R>
-where
-    for<'a> &'a R: RingOps<R>,
-{
-    type Output = MultilinearExtension<R>;
+impl<A: UnitalAlgebra<GF2> + Clone> Double for &MultilinearExtension<A> {
+    type Output = MultilinearExtension<A>;
 
     fn double(self) -> Self::Output {
         Self::Output {
-            coefficients: self.coefficients.iter().map(Double::double).collect(),
+            coefficients: vec![A::ZERO; self.coefficients.len()],
         }
     }
 }
 
-impl<R: UnitalRing> Neg for MultilinearExtension<R> {
+impl<A: UnitalAlgebra<GF2>> Neg for MultilinearExtension<A> {
     type Output = Self;
 
     fn neg(self) -> Self::Output {
-        Self {
-            coefficients: self.coefficients.into_iter().map(Neg::neg).collect(),
-        }
+        self
     }
 }
 
-impl<R: UnitalRing> Neg for &MultilinearExtension<R>
-where
-    for<'a> &'a R: RingOps<R>,
-{
-    type Output = MultilinearExtension<R>;
+impl<A: UnitalAlgebra<GF2> + Clone> Neg for &MultilinearExtension<A> {
+    type Output = MultilinearExtension<A>;
 
     fn neg(self) -> Self::Output {
-        Self::Output {
-            coefficients: self.coefficients.iter().map(Neg::neg).collect(),
-        }
+        self.clone()
     }
 }
 

@@ -15,7 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use blacknet_crypto::algebra::{Double, Inv, One, Square, Trace, Zero};
+use blacknet_crypto::algebra::{Double, ExtensionField, Inv, One, Square, Trace, Zero};
 use blacknet_crypto::gf2::GF2;
 
 type F = blacknet_crypto::gf2::RijndaelField;
@@ -122,4 +122,11 @@ fn trace() {
     let b = F::new(0x9B);
     assert_eq!(a.trace(), GF2::ZERO);
     assert_eq!(b.trace(), GF2::ONE);
+}
+
+#[test]
+fn mul_by_gen() {
+    let a = F::new(0x83);
+    let b = F::new(0x1D);
+    assert_eq!(a.mul_by_gen(), b);
 }

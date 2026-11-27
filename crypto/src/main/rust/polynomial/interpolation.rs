@@ -17,7 +17,8 @@
 
 //! Univariate interpolation.
 
-use crate::algebra::{DivisionSemiringOps, Inv, SemiringOps, UnitalRing};
+use crate::algebra::{DivisionSemiringOps, ExtensionField, Inv, SemiringOps, UnitalRing};
+use crate::gf2::GF2;
 use crate::matrix::DenseMatrix;
 use crate::polynomial::UnivariatePolynomial;
 use alloc::vec::Vec;
@@ -26,28 +27,25 @@ pub struct Interpolator<R: UnitalRing> {
     m: DenseMatrix<R>,
 }
 
-impl<R: UnitalRing + From<i8> + Clone> Interpolator<R>
+impl<R: UnitalRing + Clone> Interpolator<R>
 where
     for<'a> &'a R: DivisionSemiringOps<R>,
 {
     pub fn degree_1() -> Option<Self> {
-        Self::sequential(R::from(0), 2)
+        Self::with_xs(&[R::ZERO, R::ONE])
     }
+}
 
+impl<E: ExtensionField<GF2> + Clone> Interpolator<E>
+where
+    for<'a> &'a E: DivisionSemiringOps<E>,
+{
     pub fn degree_2() -> Option<Self> {
-        Self::sequential(R::from(-1), 3)
+        Self::with_xs(&[E::ZERO, E::ONE, E::GEN])
     }
 
     pub fn degree_3() -> Option<Self> {
-        Self::sequential(R::from(-1), 4)
-    }
-
-    pub fn degree_4() -> Option<Self> {
-        Self::sequential(R::from(-2), 5)
-    }
-
-    pub fn degree_5() -> Option<Self> {
-        Self::sequential(R::from(-2), 6)
+        Self::with_xs(&[E::ZERO, E::ONE, E::GEN, E::GEN + E::ONE])
     }
 }
 

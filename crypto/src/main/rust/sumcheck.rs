@@ -176,36 +176,21 @@ where
         sum: A,
         interpolator: &Interpolator<A>,
     ) -> UnivariatePolynomial<A> {
-        if polynomial.degree() == 5 {
-            let n2 = polynomial.sum_with_var::<-2>();
-            let n1 = polynomial.sum_with_var::<-1>();
-            let p1 = polynomial.sum_with_var::<1>();
-            let p2 = polynomial.sum_with_var::<2>();
-            let p3 = polynomial.sum_with_var::<3>();
-            let z0 = sum - &p1;
-            interpolator.interpolate(&[n2, n1, z0, p1, p2, p3])
-        } else if polynomial.degree() == 4 {
-            let n2 = polynomial.sum_with_var::<-2>();
-            let n1 = polynomial.sum_with_var::<-1>();
-            let p1 = polynomial.sum_with_var::<1>();
-            let p2 = polynomial.sum_with_var::<2>();
-            let z0 = sum - &p1;
-            interpolator.interpolate(&[n2, n1, z0, p1, p2])
-        } else if polynomial.degree() == 3 {
-            let n1 = polynomial.sum_with_var::<-1>();
-            let p1 = polynomial.sum_with_var::<1>();
-            let p2 = polynomial.sum_with_var::<2>();
-            let z0 = sum - &p1;
-            interpolator.interpolate(&[n1, z0, p1, p2])
+        if polynomial.degree() == 3 {
+            let v3 = polynomial.sum_with_var::<3>();
+            let v2 = polynomial.sum_with_var::<2>();
+            let v1 = polynomial.sum_with_var::<1>();
+            let v0 = sum - &v1;
+            interpolator.interpolate(&[v0, v1, v2, v3])
         } else if polynomial.degree() == 2 {
-            let n1 = polynomial.sum_with_var::<-1>();
-            let p1 = polynomial.sum_with_var::<1>();
-            let z0 = sum - &p1;
-            interpolator.interpolate(&[n1, z0, p1])
+            let v2 = polynomial.sum_with_var::<2>();
+            let v1 = polynomial.sum_with_var::<1>();
+            let v0 = sum - &v1;
+            interpolator.interpolate(&[v0, v1, v2])
         } else if polynomial.degree() == 1 {
-            let p1 = polynomial.sum_with_var::<1>();
-            let z0 = sum - &p1;
-            interpolator.interpolate(&[z0, p1])
+            let v1 = polynomial.sum_with_var::<1>();
+            let v0 = sum - &v1;
+            interpolator.interpolate(&[v0, v1])
         } else {
             unimplemented!("Sum-check prover for degree {}", polynomial.degree());
         }

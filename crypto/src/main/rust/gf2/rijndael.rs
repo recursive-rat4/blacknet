@@ -16,9 +16,9 @@
  */
 
 use crate::algebra::{
-    AdditiveCommutativeMagma, AdditiveSemigroup, Algebra, DivisionSemiring, Double, Inv, LeftOne,
-    LeftZero, MultiplicativeCommutativeMagma, MultiplicativeSemigroup, One, RightOne, RightZero,
-    Semimodule, Set, Square, Trace, Zero, square_and_multiply,
+    AdditiveCommutativeMagma, AdditiveSemigroup, Algebra, DivisionSemiring, Double, ExtensionField,
+    Inv, LeftOne, LeftZero, MultiplicativeCommutativeMagma, MultiplicativeSemigroup, One, RightOne,
+    RightZero, Semimodule, Set, Square, Trace, Zero, square_and_multiply,
 };
 use crate::branchless::{BlAssign, BlEq, BlOption, BlSelect};
 use crate::gf2::{GF2, clmul8, clsqr8};
@@ -488,6 +488,17 @@ impl Semimodule<GF2> for RijndaelField {}
 
 impl Algebra<GF2> for RijndaelField {}
 
+impl ExtensionField<GF2> for RijndaelField {
+    fn mul_by_gen(&self) -> Self {
+        let coefficient = self.coefficients >> 7;
+        let mask = coefficient.wrapping_neg();
+        let coefficients = mask & 0x1B ^ self.coefficients << 1;
+        Self { coefficients }
+    }
+
+    const GEN: Self = Self { coefficients: 2 };
+}
+
 impl BlAssign for RijndaelField {
     fn bl_assign(&mut self, rps: Self, condition: bool) {
         self.coefficients.bl_assign(rps.coefficients, condition)
@@ -543,6 +554,18 @@ impl BlEq for RijndaelField {
 
     fn bl_ne(&self, rps: &Self) -> bool {
         self.coefficients.bl_ne(&rps.coefficients)
+    }
+}
+
+impl Absorb<Self> for RijndaelField {
+    fn absorb_into<S: Sponge<Msg = Self>>(self, sponge: &mut S) {
+        sponge.absorb_msg(self)
+    }
+}
+
+impl Squeeze<Self> for RijndaelField {
+    fn squeeze_from<S: Sponge<Msg = Self>>(sponge: &mut S) -> Self {
+        sponge.squeeze_msg()
     }
 }
 

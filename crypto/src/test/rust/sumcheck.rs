@@ -15,7 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use blacknet_crypto::algebra::{Double, One};
+use blacknet_crypto::algebra::{ExtensionField, One};
 use blacknet_crypto::assigner::assigment::Assigment;
 use blacknet_crypto::assigner::sumcheck::{Proof as ProofAssigner, SumCheck as SumCheckAssigner};
 use blacknet_crypto::circuit::builder::{
@@ -23,7 +23,7 @@ use blacknet_crypto::circuit::builder::{
 };
 use blacknet_crypto::circuit::sumcheck::{Proof as ProofCircuit, SumCheck as SumCheckCircuit};
 use blacknet_crypto::constraintsystem::ConstraintSystem;
-use blacknet_crypto::pervushin::PervushinField;
+use blacknet_crypto::gf2::{GF2, RijndaelField};
 use blacknet_crypto::polynomial::{
     EqExtension, MaskingPolynomial, MultilinearExtension, MultivariatePolynomial,
     interpolation::Interpolator,
@@ -35,21 +35,22 @@ use blacknet_crypto::symmetric::{
 };
 use core::assert_matches;
 
-type Z = PervushinField;
+type Z = GF2;
+type R = RijndaelField;
 type S = Blake2bSponge;
 type E = UniformDistribution;
 
 #[test]
 fn mle() {
-    let interpolator = Interpolator::<Z>::degree_1().unwrap();
-    type SC = SumCheckPlain<Z, Z, MultilinearExtension<Z>, S, E>;
+    let interpolator = Interpolator::<R>::degree_1().unwrap();
+    type SC = SumCheckPlain<Z, R, MultilinearExtension<R>, S, E>;
     let mut sponge = S::default();
     let mut exceptional_set = E::default();
 
-    let p1 = MultilinearExtension::from([7, 7, 7, 0].map(Z::from));
-    let p2 = MultilinearExtension::from([7, 7, 7, 7].map(Z::from));
-    let s1 = Z::from(21);
-    let s2 = Z::from(28);
+    let p1 = MultilinearExtension::from([7, 7, 7, 0].map(R::new));
+    let p2 = MultilinearExtension::from([7, 7, 7, 7].map(R::new));
+    let s1 = R::new(7);
+    let s2 = R::new(0);
 
     let proof = SC::prove(
         p1.clone(),
@@ -94,14 +95,14 @@ fn mle() {
 
 #[test]
 fn eq() {
-    let interpolator = Interpolator::<Z>::degree_1().unwrap();
-    type SC = SumCheckPlain<Z, Z, EqExtension<Z>, S, E>;
+    let interpolator = Interpolator::<R>::degree_1().unwrap();
+    type SC = SumCheckPlain<Z, R, EqExtension<R>, S, E>;
     let mut sponge = S::default();
     let mut exceptional_set = E::default();
 
-    let p1 = EqExtension::from([45, 46, 47, 48].map(Z::from));
-    let s1 = Z::from(1);
-    let s2 = Z::from(2);
+    let p1 = EqExtension::from([45, 46, 47, 48].map(R::new));
+    let s1 = R::new(1);
+    let s2 = R::new(2);
 
     let proof = SC::prove(
         p1.clone(),
@@ -130,14 +131,14 @@ fn eq() {
 
 #[test]
 fn mask() {
-    let interpolator = Interpolator::<Z>::degree_2().unwrap();
-    type SC = SumCheckPlain<Z, Z, MaskingPolynomial<Z>, S, E>;
+    let interpolator = Interpolator::<R>::degree_3().unwrap();
+    type SC = SumCheckPlain<Z, R, MaskingPolynomial<R>, S, E>;
     let mut sponge = S::default();
     let mut exceptional_set = E::default();
 
-    let p1 = MaskingPolynomial::new([1, 2, 3, 4, 5, 6, 7].map(Z::from).into(), 2, 3);
-    let s1 = Z::from(116);
-    let s2 = Z::from(120);
+    let p1 = MaskingPolynomial::new([1, 2, 3, 4, 5, 6, 7].map(R::new).into(), 3, 2);
+    let s1 = R::new(0);
+    let s2 = R::new(1);
 
     let proof = SC::prove(
         p1.clone(),
@@ -167,13 +168,13 @@ fn mask() {
 #[test]
 fn circuit() {
     type SpongePlain = TestSpongePlain;
-    type SCPlain = SumCheckPlain<Z, Z, MultilinearExtension<Z>, SpongePlain, E>;
-    let interpolator = Interpolator::<Z>::degree_1().unwrap();
+    type SCPlain = SumCheckPlain<Z, R, MultilinearExtension<R>, SpongePlain, E>;
+    let interpolator = Interpolator::<R>::degree_1().unwrap();
     let mut sponge_plain = SpongePlain::new();
     let mut exceptional_set_plain = E::default();
 
-    let poly_plain = MultilinearExtension::from([7, 7, 7, 0].map(Z::from));
-    let sum_plain = Z::from(21);
+    let poly_plain = MultilinearExtension::from([7, 7, 7, 0].map(R::new));
+    let sum_plain = R::new(7);
     let proof_plain = SCPlain::prove(
         poly_plain.clone(),
         sum_plain,
@@ -192,7 +193,7 @@ fn circuit() {
     )
     .unwrap();
 
-    let circuit = CircuitBuilder::<Z>::r1cs();
+    let circuit = CircuitBuilder::<R>::r1cs();
     let scope = circuit.scope("test");
     let sum_circuit = scope.public();
     let proof_circuit = ProofCircuit::allocate(
@@ -207,8 +208,8 @@ fn circuit() {
     let mut exceptional_set_circuit = UniformDistributionCircuit::default();
     type SCCircuit<'a> = SumCheckCircuit<
         'a,
-        Z,
-        MultilinearExtension<Z>,
+        R,
+        MultilinearExtension<R>,
         SpongeCircuit<'a>,
         UniformDistributionCircuit<'a>,
     >;
@@ -236,8 +237,8 @@ fn circuit() {
     let mut exceptional_set_assigner = UniformDistributionAssigner::default();
     type SCAssigner<'a> = SumCheckAssigner<
         'a,
-        Z,
-        MultilinearExtension<Z>,
+        R,
+        MultilinearExtension<R>,
         SpongeAssigner<'a>,
         UniformDistributionAssigner<'a>,
     >;
@@ -256,86 +257,87 @@ fn circuit() {
 }
 
 struct TestSpongePlain {
-    x: Z,
+    x: R,
 }
 
 impl TestSpongePlain {
     const fn new() -> Self {
-        Self { x: Z::ONE }
+        Self { x: R::ONE }
     }
 }
 
 impl Sponge for TestSpongePlain {
-    type Msg = Z;
+    type Msg = R;
 
     fn reset(&mut self) {
-        self.x = Z::ONE
+        self.x = R::ONE
     }
 
     fn absorb_msg(&mut self, e: Self::Msg) {
-        self.x = self.x.double() + e
+        self.x = self.x.mul_by_gen() + e
     }
 
     fn squeeze_msg(&mut self) -> Self::Msg {
-        self.x += Z::ONE;
+        self.x = self.x.mul_by_gen();
         self.x
     }
 }
 
 struct TestSpongeCircuit {
-    x: LinearCombination<Z>,
+    x: LinearCombination<R>,
 }
 
 impl<'a> TestSpongeCircuit {
-    fn new(_: &'a CircuitBuilder<Z>) -> Self {
+    fn new(_: &'a CircuitBuilder<R>) -> Self {
         Self {
             x: Self::ONE.into(),
         }
     }
 
-    const ONE: Constant<Z> = Constant::<Z>::ONE;
+    const GEN: Constant<R> = Constant::<R>::new(R::GEN);
+    const ONE: Constant<R> = Constant::<R>::ONE;
 }
 
 impl Sponge for TestSpongeCircuit {
-    type Msg = LinearCombination<Z>;
+    type Msg = LinearCombination<R>;
 
     fn reset(&mut self) {
         self.x = Self::ONE.into()
     }
 
     fn absorb_msg(&mut self, e: Self::Msg) {
-        self.x = (&self.x).double() + e
+        self.x = &self.x * Self::GEN + e
     }
 
     fn squeeze_msg(&mut self) -> Self::Msg {
-        self.x += Self::ONE;
+        self.x = &self.x * Self::GEN;
         self.x.clone()
     }
 }
 
 struct TestSpongeAssigner {
-    x: Z,
+    x: R,
 }
 
 impl<'a> TestSpongeAssigner {
-    const fn new(_: &'a Assigment<Z>) -> Self {
-        Self { x: Z::ONE }
+    const fn new(_: &'a Assigment<R>) -> Self {
+        Self { x: R::ONE }
     }
 }
 
 impl Sponge for TestSpongeAssigner {
-    type Msg = Z;
+    type Msg = R;
 
     fn reset(&mut self) {
-        self.x = Z::ONE
+        self.x = R::ONE
     }
 
     fn absorb_msg(&mut self, e: Self::Msg) {
-        self.x = self.x.double() + e
+        self.x = self.x.mul_by_gen() + e
     }
 
     fn squeeze_msg(&mut self) -> Self::Msg {
-        self.x += Z::ONE;
+        self.x = self.x.mul_by_gen();
         self.x
     }
 }

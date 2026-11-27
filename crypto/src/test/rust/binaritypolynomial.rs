@@ -18,20 +18,20 @@
 use blacknet_crypto::algebra::Zero;
 use blacknet_crypto::polynomial::{BinarityPolynomial, Hypercube, MultivariatePolynomial};
 
-type R = blacknet_crypto::pervushin::PervushinField;
+type R = blacknet_crypto::gf2::RijndaelField;
 
 #[test]
 fn meta() {
-    let bin = BinarityPolynomial::from([0, 0, 1, 0].map(R::from));
+    let bin = BinarityPolynomial::from([0, 0, 1, 0].map(R::new));
     assert_eq!(bin.degree(), 2);
     assert_eq!(bin.variables(), 2);
 }
 
 #[test]
 fn point() {
-    let f1 = BinarityPolynomial::from([1, -1].map(R::from));
-    let f2 = BinarityPolynomial::from([2, -2].map(R::from));
-    let f3 = BinarityPolynomial::from([1, 1, 0, 1].map(R::from));
+    let f1 = BinarityPolynomial::from([1, 2].map(R::new));
+    let f2 = BinarityPolynomial::from([1, 3].map(R::new));
+    let f3 = BinarityPolynomial::from([1, 1, 0, 1].map(R::new));
     assert_ne!(Hypercube::sum(&f1), R::ZERO);
     assert_ne!(Hypercube::sum(&f2), R::ZERO);
     assert_eq!(Hypercube::sum(&f3), R::ZERO);

@@ -16,9 +16,9 @@
  */
 
 use crate::algebra::{
-    AdditiveCommutativeMagma, AdditiveSemigroup, Algebra, DivisionSemiring, Double, Inv, LeftOne,
-    LeftZero, MultiplicativeCommutativeMagma, MultiplicativeSemigroup, One, RightOne, RightZero,
-    Semimodule, Set, Square, Trace, Zero,
+    AdditiveCommutativeMagma, AdditiveSemigroup, Algebra, DivisionSemiring, Double, ExtensionField,
+    Inv, LeftOne, LeftZero, MultiplicativeCommutativeMagma, MultiplicativeSemigroup, One, RightOne,
+    RightZero, Semimodule, Set, Square, Trace, Zero,
 };
 use crate::branchless::{BlAssign, BlEq, BlOption, BlSelect};
 use crate::gf2::{GF2, clmul128, clsqr128};
@@ -530,6 +530,22 @@ impl DivisionSemiring for GHashField {}
 impl Semimodule<GF2> for GHashField {}
 
 impl Algebra<GF2> for GHashField {}
+
+impl ExtensionField<GF2> for GHashField {
+    fn mul_by_gen(&self) -> Self {
+        let coefficient = self.coefficients[1] >> 63;
+        let mask = coefficient.wrapping_neg();
+        let coefficients = [
+            mask & 0x87 ^ self.coefficients[0] << 1,
+            self.coefficients[1] << 1 | self.coefficients[0] >> 63,
+        ];
+        Self { coefficients }
+    }
+
+    const GEN: Self = Self {
+        coefficients: [2, 0],
+    };
+}
 
 impl BlAssign for GHashField {
     fn bl_assign(&mut self, rps: Self, condition: bool) {

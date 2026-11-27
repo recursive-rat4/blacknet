@@ -15,7 +15,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::algebra::{RingOps, Square, UnitalRing};
+use crate::algebra::{ExtensionField, RingOps, Square, UnitalRing};
+use crate::gf2::GF2;
 use crate::matrix::DenseVector;
 use crate::polynomial::{MultilinearExtension, MultivariatePolynomial, Point, Polynomial};
 use alloc::vec::Vec;
@@ -28,15 +29,17 @@ pub struct BinarityPolynomial<R: UnitalRing> {
     coefficients: MultilinearExtension<R>,
 }
 
-impl<R: UnitalRing + Clone> BinarityPolynomial<R> {
+impl<R: UnitalRing> BinarityPolynomial<R> {
     /// Construct a new polynomial.
     pub const fn new(coefficients: MultilinearExtension<R>) -> Self {
         Self { coefficients }
     }
+}
 
-    pub fn hypercube_with_var<const VAL: i8>(&self) -> DenseVector<R>
+impl<F: ExtensionField<GF2> + Clone> BinarityPolynomial<F> {
+    pub fn hypercube_with_var<const VAL: i8>(&self) -> DenseVector<F>
     where
-        for<'a> &'a R: RingOps<R>,
+        for<'a> &'a F: RingOps<F>,
     {
         let t = self.coefficients.hypercube_with_var::<VAL>();
         (&t).square() - t
@@ -80,15 +83,15 @@ where
     }
 }
 
-impl<R: UnitalRing + Clone> MultivariatePolynomial for BinarityPolynomial<R>
+impl<F: ExtensionField<GF2> + Clone> MultivariatePolynomial for BinarityPolynomial<F>
 where
-    for<'a> &'a R: RingOps<R>,
+    for<'a> &'a F: RingOps<F>,
 {
-    fn bind(&mut self, value: &R) {
+    fn bind(&mut self, value: &F) {
         self.coefficients.bind(value);
     }
 
-    fn sum_with_var<const VAL: i8>(&self) -> R {
+    fn sum_with_var<const VAL: i8>(&self) -> F {
         let t = self.hypercube_with_var::<VAL>();
         t.into_iter().sum()
     }
