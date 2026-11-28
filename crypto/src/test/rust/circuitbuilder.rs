@@ -15,12 +15,10 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use blacknet_crypto::algebra::One;
 use blacknet_crypto::circuit::builder::{
     CircuitBuilder, Constant, LinearCombination, VariableKind,
 };
 use blacknet_crypto::constraintsystem::ConstraintSystem;
-use blacknet_crypto::customizableconstraintsystem::CustomizableConstraintSystem;
 use blacknet_crypto::matrix::{DenseMatrix, DenseVector, SparseMatrix};
 use blacknet_crypto::r1cs::R1CS;
 use core::assert_matches;
@@ -303,33 +301,8 @@ fn expressionism() {
 }
 
 #[test]
+#[should_panic]
 fn cubism() {
-    #[rustfmt::skip]
-    let am = DenseMatrix::new(2, 5, [
-        0, 1, 0, 0, 0,
-        0, 1, 1, 0, 0,
-    ].map(R::from).into());
-    #[rustfmt::skip]
-    let bm = DenseMatrix::new(2, 5, [
-        0, 1, 0, 0, 0,
-        0, 1, 0, 1, 0,
-    ].map(R::from).into());
-    #[rustfmt::skip]
-    let cm = DenseMatrix::new(2, 5, [
-        0, 1, 0, 0, 0,
-        0, 1, 0, 0, 1,
-    ].map(R::from).into());
-    #[rustfmt::skip]
-    let dm = DenseMatrix::new(2, 5, [
-        0, 0, 0, 0, 1,
-        350, 0, 0, 0, 0,
-    ].map(R::from).into());
-    let ccs = CustomizableConstraintSystem::new(
-        [&am, &bm, &cm, &dm].map(SparseMatrix::from).into(),
-        vec![vec![0, 1, 2], vec![3]],
-        [R::ONE, -R::ONE].into(),
-    );
-
     let circuit = CircuitBuilder::<R>::with_shape([3, 1]);
 
     let scope = circuit.scope("cubism");
@@ -344,10 +317,7 @@ fn cubism() {
     scope.constrain((x + y) * (x + z) * (x + w), c);
 
     drop(scope);
-    assert_eq!(circuit.to_ccs(), ccs);
-
-    let z = DenseVector::from([1, 2, 3, 5, 8].map(R::from));
-    assert_matches!(ccs.is_satisfied(&z), Ok(()));
+    let _ = circuit.to_r1cs();
 }
 
 #[test]

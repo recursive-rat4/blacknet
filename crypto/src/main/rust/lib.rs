@@ -32,7 +32,6 @@ pub mod circuit;
 pub mod commitmentscheme;
 pub mod constraintsystem;
 pub mod convolution;
-pub mod customizableconstraintsystem;
 pub mod ed25519;
 pub mod fermat;
 pub mod float;

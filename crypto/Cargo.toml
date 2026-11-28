@@ -95,10 +95,6 @@ name = "convolution"
 path = "src/test/rust/convolution.rs"
 
 [[test]]
-name = "customizableconstraintsystem"
-path = "src/test/rust/customizableconstraintsystem.rs"
-
-[[test]]
 name = "densematrix"
 path = "src/test/rust/densematrix.rs"
 

@@ -15,15 +15,13 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use crate::algebra::{UnitalRing, UnitalSemiring};
+use crate::algebra::UnitalSemiring;
 use crate::circuit::builder::{
     LinearCombination, LinearSpan, Variable, VariableKind,
     tree::{NodeId, Tree},
 };
-use crate::customizableconstraintsystem::CustomizableConstraintSystem;
-use crate::matrix::{SparseMatrix, SparseMatrixBuilder};
+use crate::matrix::SparseMatrixBuilder;
 use crate::r1cs::R1CS;
-use alloc::vec;
 use alloc::vec::Vec;
 use core::cell::{Cell, RefCell};
 use core::fmt::{Display, Formatter, Result};
@@ -253,32 +251,6 @@ impl<R: UnitalSemiring + Clone + Eq> CircuitBuilder<R> {
         c.columns(variables);
 
         R1CS::new(a.build(), b.build(), c.build())
-    }
-}
-
-impl<R: UnitalRing + Clone + Eq> CircuitBuilder<R> {
-    /// Compile to CCS.
-    pub fn to_ccs(self) -> CustomizableConstraintSystem<R> {
-        let variables = self.variables();
-
-        let lps_matrices = self.lps_matrices.take().into_iter();
-        let rps_matrices = self.rps_matrices.take().into_iter();
-        let matrices: Vec<SparseMatrix<R>> = lps_matrices
-            .chain(rps_matrices)
-            .map(|mut builder| {
-                builder.columns(variables);
-                builder.build()
-            })
-            .collect();
-
-        let multisets = vec![
-            (0..matrices.len() as u32 - 1).collect(),
-            vec![matrices.len() as u32 - 1],
-        ];
-
-        let constants = vec![R::ONE, -R::ONE];
-
-        CustomizableConstraintSystem::new(matrices, multisets, constants)
     }
 }
 

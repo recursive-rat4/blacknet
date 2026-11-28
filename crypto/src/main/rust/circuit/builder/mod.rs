@@ -17,8 +17,7 @@
 
 //! Arithmetic circuit builder.
 //!
-//! It can output [R1CS][crate::r1cs::R1CS] over semirings,
-//! and [CCS][crate::customizableconstraintsystem::CustomizableConstraintSystem] over rings.
+//! It can output [R1CS][crate::r1cs::R1CS] over semirings.
 
 mod circuitbuilder;
 mod constant;
