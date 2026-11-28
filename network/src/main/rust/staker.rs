@@ -177,7 +177,7 @@ impl Staker {
 
         let (ref state, _) = **self.node.coin_db().state().load();
         let pos_version = state.pos_version();
-        let k = (MAX_DIFFICULTY / state.difficulty()).limbs()[0];
+        let k = (MAX_DIFFICULTY / state.difficulty()).as_limbs()[0];
         let target_block_time = target_block_time(pos_version).value() as u64;
         let time_slot = time_slot(pos_version).value() as u64;
         stats.network_weight = Amount::new(k / target_block_time * time_slot);
