@@ -227,6 +227,10 @@ name = "sparsevector"
 path = "src/test/rust/sparsevector.rs"
 
 [[test]]
+name = "spartan"
+path = "src/test/rust/spartan.rs"
+
+[[test]]
 name = "sumcheck"
 path = "src/test/rust/sumcheck.rs"
 

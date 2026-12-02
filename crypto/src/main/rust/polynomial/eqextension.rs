@@ -23,10 +23,9 @@ use crate::symmetric::sponge::{Absorb, Sponge, Squeeze, SqueezeWithSize};
 use alloc::{vec, vec::Vec};
 use core::iter::zip;
 use core::ops::{Mul, MulAssign, Neg};
-use serde::{Deserialize, Serialize};
 
 /// Multilinear Lagrange basis polynomial.
-#[derive(Clone, Deserialize, Serialize)]
+#[derive(Clone, Debug)]
 pub struct EqExtension<R: UnitalRing> {
     coefficients: Vec<R>,
     z: R,

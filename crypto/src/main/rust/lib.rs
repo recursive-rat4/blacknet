@@ -48,6 +48,7 @@ pub mod pervushin;
 pub mod polynomial;
 pub mod r1cs;
 pub mod random;
+pub mod spartan;
 pub mod sumcheck;
 pub mod symmetric;
 pub mod twiddles;
