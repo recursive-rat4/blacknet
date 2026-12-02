@@ -150,13 +150,59 @@ impl TorConnection {
     }
 
     async fn authenticate(&mut self) -> Result<(), Error> {
-        //TODO cookie, password
+        //TODO safe cookie, hashed password
+        let request = "PROTOCOLINFO\r\n";
+        let reply_line = self.request(request).await?;
+        if reply_line != "250-PROTOCOLINFO 1\r\n" {
+            return Err(Error::message("Unknown Tor reply line"));
+        }
+        let auth_methods = self.read().await?;
+        let Some(auth_methods) = auth_methods.strip_prefix("250-AUTH METHODS=") else {
+            return Err(Error::message("Unknown Tor reply line"));
+        };
+        let version = self.read().await?;
+        if !version.starts_with("250-VERSION") {
+            return Err(Error::message("Unknown Tor reply line"));
+        }
+        let ok = self.read().await?;
+        if ok != "250 OK\r\n" {
+            return Err(Error::message("Unknown Tor reply line"));
+        }
+
+        let (auth_methods, tail) = auth_methods.split_once(' ').unwrap_or((auth_methods, ""));
+        let auth_methods: Vec<&str> = auth_methods.split(',').collect();
+        if auth_methods.contains(&"NULL") {
+            self.authenticate_null().await
+        } else if auth_methods.contains(&"COOKIE") {
+            self.authenticate_cookie(tail).await
+        } else {
+            Err(Error::message("No known auth methods"))
+        }
+    }
+
+    async fn authenticate_null(&mut self) -> Result<(), Error> {
         let request = "AUTHENTICATE\r\n";
         let reply_line = self.request(request).await?;
-        if reply_line == "250 OK\r\n" {
-            return Ok(());
+        if reply_line != "250 OK\r\n" {
+            return Err(Error::message("Unknown Tor reply line"));
         }
-        Err(Error::message("Unknown Tor reply line"))
+        Ok(())
+    }
+
+    async fn authenticate_cookie(&mut self, cookie_file: &str) -> Result<(), Error> {
+        let Some(cookie_file) = cookie_file.strip_prefix("COOKIEFILE=\"") else {
+            return Err(Error::message("Unknown Tor reply line"));
+        };
+        let Some(cookie_file) = cookie_file.strip_suffix("\"\r\n") else {
+            return Err(Error::message("Unknown Tor reply line"));
+        };
+        let cookie = std::fs::read(cookie_file)?;
+        let request = format!("AUTHENTICATE {}\r\n", const_hex::display(cookie));
+        let reply_line = self.request(&request).await?;
+        if reply_line != "250 OK\r\n" {
+            return Err(Error::message("Unknown Tor reply line"));
+        }
+        Ok(())
     }
 
     async fn add_onion(
@@ -173,9 +219,9 @@ impl TorConnection {
             if reply_line == "250 OK\r\n" {
                 break;
             } else if reply_line.starts_with("250-ServiceID=") && reply_line.ends_with("\r\n") {
-                reply_line[14..reply_line.len() - 14 - 2].clone_into(&mut service_id);
+                reply_line[14..reply_line.len() - 2].clone_into(&mut service_id);
             } else if reply_line.starts_with("250-PrivateKey=") && reply_line.ends_with("\r\n") {
-                reply_line[15..reply_line.len() - 15 - 2].clone_into(&mut new_key);
+                reply_line[15..reply_line.len() - 2].clone_into(&mut new_key);
             } else if !reply_line.starts_with("250-") {
                 return Err(Error::message("Unknown Tor reply line"));
             }
