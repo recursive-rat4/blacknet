@@ -53,9 +53,6 @@ pub struct UnivariateRing<R: UnitalSemiring, const N: usize, C: Convolution<R, N
 impl<R: UnitalSemiring, const N: usize, C: Convolution<R, N>> UnivariateRing<R, N, C> {
     /// Construct a new polynomial given the coefficients.
     pub const fn new(coefficients: Array<R, N>) -> Self {
-        const {
-            assert!(N.is_power_of_two(), "Not implemented");
-        };
         Self {
             coefficients,
             phantom: PhantomData,
@@ -734,6 +731,9 @@ where
     type Output = Self;
 
     fn conjugate(self) -> Self {
+        const {
+            assert!(N.is_power_of_two(), "Not implemented");
+        };
         let mut coefficients = self.coefficients;
         for i in 1..N / 2 {
             let a = -&coefficients[i];
