@@ -238,10 +238,10 @@ impl Drop for SecretKey {
     }
 }
 
-impl TryFrom<&str> for SecretKey {
-    type Error = FromHexError;
+impl FromStr for SecretKey {
+    type Err = FromHexError;
 
-    fn try_from(hex: &str) -> Result<Self, Self::Error> {
+    fn from_str(hex: &str) -> Result<Self, Self::Err> {
         Ok(Self(const_hex::decode_to_array(hex)?))
     }
 }

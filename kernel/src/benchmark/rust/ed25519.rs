@@ -26,7 +26,7 @@ fn criterion_benchmark(crit: &mut Criterion) {
     grp.throughput(Throughput::Elements(1));
 
     let secret_key = black_box(
-        SecretKey::try_from("1EB1997993844282E4B33463E55B77A6EE8C3ED5AD175CC1F0DB746242EB2DE7")
+        SecretKey::from_str("1EB1997993844282E4B33463E55B77A6EE8C3ED5AD175CC1F0DB746242EB2DE7")
             .unwrap(),
     );
     let public_key = black_box(

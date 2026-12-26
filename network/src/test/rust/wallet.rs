@@ -63,7 +63,7 @@ fn keys() {
         PublicKey::from_str("A65AEF3E4128031285BF0367832C38AD1366A1E8D5E395BCDC7A17C3B28BAB1D")
             .unwrap();
     let secret_key =
-        SecretKey::try_from("168FFB9152BE8C88F1613B54BCCEA40E5F73DBFB845CBA6CA4E5C13D8FD0D68F")
+        SecretKey::from_str("168FFB9152BE8C88F1613B54BCCEA40E5F73DBFB845CBA6CA4E5C13D8FD0D68F")
             .unwrap();
 
     let wallet = Wallet::ephemeral(&mode).unwrap();

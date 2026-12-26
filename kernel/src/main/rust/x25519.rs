@@ -28,7 +28,7 @@ use blacknet_crypto::{
     zeroize::zeroize,
 };
 use const_hex::FromHexError;
-use core::{fmt, hint::assert_unchecked};
+use core::{fmt, hint::assert_unchecked, str::FromStr};
 
 const A: Field25519 = unsafe {
     Field25519::from_unchecked(UInt256::from_hex(
@@ -63,10 +63,10 @@ impl Drop for SharedKey {
     }
 }
 
-impl TryFrom<&str> for SharedKey {
-    type Error = FromHexError;
+impl FromStr for SharedKey {
+    type Err = FromHexError;
 
-    fn try_from(hex: &str) -> Result<Self, Self::Error> {
+    fn from_str(hex: &str) -> Result<Self, Self::Err> {
         Ok(Self(const_hex::decode_to_array(hex)?))
     }
 }
