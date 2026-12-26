@@ -15,7 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-use blacknet_crypto::symmetric::{Blake2b256, MerkleTree};
+use blacknet_crypto::symmetric::{Blake2b256, MerkleBranch};
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
 
@@ -26,9 +26,9 @@ fn criterion_benchmark(crit: &mut Criterion) {
 
     let index = black_box(0);
     let hash = black_box([0u8; 32]);
-    let branch = black_box([hash; H]);
+    let branch = black_box(MerkleBranch::<Blake2b256>::new(vec![hash; H], index));
     grp.bench_function("Blake2b256", |bench| {
-        bench.iter(|| MerkleTree::<Blake2b256>::compute_root(index, hash, &branch))
+        bench.iter(|| branch.verify(hash, &hash))
     });
 
     grp.finish();

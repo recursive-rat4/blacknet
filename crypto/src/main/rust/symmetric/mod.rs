@@ -26,4 +26,4 @@ pub mod sponge;
 pub use blake2b::{Blake2b256, Blake2b512, Blake2bSponge, Blake2xb};
 pub use chacha::ChaCha20;
 pub use compressionfunction::CompressionFunction;
-pub use merkletree::MerkleTree;
+pub use merkletree::{MerkleBranch, MerkleTree};

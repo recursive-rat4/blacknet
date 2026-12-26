@@ -17,27 +17,11 @@
 
 use crate::symmetric::CompressionFunction;
 use alloc::fmt::{Debug, Formatter, Result};
-use alloc::vec;
-use alloc::vec::Vec;
+use alloc::{vec, vec::Vec};
 
 pub struct MerkleTree<F: CompressionFunction> {
-    size: usize,
     nodes: Vec<F::Hash>,
-}
-
-impl<F: CompressionFunction<Hash: Clone>> MerkleTree<F> {
-    pub fn compute_root(mut i: usize, leaf: F::Hash, branch: &[F::Hash]) -> F::Hash {
-        let mut hash = leaf;
-        for node in branch {
-            if (i & 1) == 1 {
-                hash = F::compress(node, &hash);
-            } else {
-                hash = F::compress(&hash, node);
-            }
-            i >>= 1;
-        }
-        hash
-    }
+    size: u32,
 }
 
 impl<F: CompressionFunction<Hash: Clone + Default>> MerkleTree<F> {
@@ -59,19 +43,23 @@ impl<F: CompressionFunction<Hash: Clone + Default>> MerkleTree<F> {
                 j += l;
                 l = (l + 1) >> 1;
             }
-            Self { size, nodes }
+            Self {
+                nodes,
+                size: size as u32,
+            }
         } else {
             Self::default()
         }
     }
 
-    pub fn branch(&self, mut i: usize) -> Vec<F::Hash> {
+    pub fn branch(&self, index: u32) -> MerkleBranch<F> {
         let mut branch = Vec::<F::Hash>::with_capacity(self.size.bit_width() as usize);
+        let mut i = index;
         let mut j = 0;
         let mut l = self.size;
         while l > 1 {
             if (i ^ 1) < l {
-                branch.push(self.nodes[(i ^ 1) + j].clone());
+                branch.push(self.nodes[((i ^ 1) + j) as usize].clone());
             } else {
                 branch.push(F::Hash::default());
             }
@@ -79,7 +67,7 @@ impl<F: CompressionFunction<Hash: Clone + Default>> MerkleTree<F> {
             j += l;
             l = (l + 1) >> 1;
         }
-        branch
+        MerkleBranch { branch, index }
     }
 }
 
@@ -92,8 +80,8 @@ impl<F: CompressionFunction> MerkleTree<F> {
 impl<F: CompressionFunction<Hash: Clone>> Clone for MerkleTree<F> {
     fn clone(&self) -> Self {
         Self {
-            size: self.size,
             nodes: self.nodes.clone(),
+            size: self.size,
         }
     }
 }
@@ -101,8 +89,8 @@ impl<F: CompressionFunction<Hash: Clone>> Clone for MerkleTree<F> {
 impl<F: CompressionFunction<Hash: Default>> Default for MerkleTree<F> {
     fn default() -> Self {
         Self {
-            size: 0,
             nodes: vec![F::Hash::default()],
+            size: 0,
         }
     }
 }
@@ -120,3 +108,44 @@ impl<F: CompressionFunction<Hash: PartialEq>> PartialEq for MerkleTree<F> {
 }
 
 impl<F: CompressionFunction<Hash: Eq>> Eq for MerkleTree<F> {}
+
+pub struct MerkleBranch<F: CompressionFunction> {
+    branch: Vec<F::Hash>,
+    index: u32,
+}
+
+impl<F: CompressionFunction> MerkleBranch<F> {
+    pub const fn new(branch: Vec<F::Hash>, index: u32) -> Self {
+        Self { branch, index }
+    }
+}
+
+impl<F: CompressionFunction<Hash: Eq>> MerkleBranch<F> {
+    pub fn verify(&self, leaf: F::Hash, root: &F::Hash) -> bool {
+        let mut hash = leaf;
+        let mut i = self.index;
+        for node in &self.branch {
+            if (i & 1) == 1 {
+                hash = F::compress(node, &hash);
+            } else {
+                hash = F::compress(&hash, node);
+            }
+            i >>= 1;
+        }
+        hash == *root
+    }
+}
+
+impl<F: CompressionFunction<Hash: Debug>> Debug for MerkleBranch<F> {
+    fn fmt(&self, f: &mut Formatter<'_>) -> Result {
+        write!(f, "({:?}, {:?})", self.index, self.branch)
+    }
+}
+
+impl<F: CompressionFunction<Hash: PartialEq>> PartialEq for MerkleBranch<F> {
+    fn eq(&self, rps: &Self) -> bool {
+        self.index == rps.index && self.branch == rps.branch
+    }
+}
+
+impl<F: CompressionFunction<Hash: Eq>> Eq for MerkleBranch<F> {}

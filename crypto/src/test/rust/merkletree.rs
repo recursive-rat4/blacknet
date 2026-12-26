@@ -20,6 +20,7 @@ use blacknet_crypto::symmetric::CompressionFunction;
 type F = blacknet_crypto::symmetric::Blake2b256;
 type Hash = [u8; 32];
 type MerkleTree = blacknet_crypto::symmetric::MerkleTree<F>;
+type MerkleBranch = blacknet_crypto::symmetric::MerkleBranch<F>;
 
 #[test]
 fn empty() {
@@ -39,15 +40,19 @@ fn even() {
     let h2: Hash = [2; 32];
     let leaves = vec![h1, h2];
     let tree = MerkleTree::new(&leaves);
-    let b1 = vec![h2];
-    let b2 = vec![h1];
+    let b1 = MerkleBranch::new(vec![h2], 0);
+    let b2 = MerkleBranch::new(vec![h1], 1);
+    let b3 = MerkleBranch::new(vec![h1], 0);
 
     assert_eq!(tree.root(), &F::compress(&h1, &h2));
     assert_eq!(tree.branch(1), b2);
 
-    assert_ne!(&MerkleTree::compute_root(1, h1, &b1), tree.root());
-    assert_ne!(&MerkleTree::compute_root(0, h2, &b1), tree.root());
-    assert_ne!(&MerkleTree::compute_root(0, h1, &b2), tree.root());
+    assert!(b1.verify(h1, tree.root()));
+    assert!(!b1.verify(h2, tree.root()));
+    assert!(!b2.verify(h1, tree.root()));
+    assert!(b2.verify(h2, tree.root()));
+    assert!(!b3.verify(h1, tree.root()));
+    assert!(!b3.verify(h2, tree.root()));
 }
 
 #[test]
@@ -56,7 +61,7 @@ fn odd() {
     let tree = MerkleTree::new(&leaves);
 
     for (i, leaf) in leaves.into_iter().enumerate() {
-        let branch = tree.branch(i);
-        assert_eq!(&MerkleTree::compute_root(i, leaf, &branch), tree.root());
+        let branch = tree.branch(i as u32);
+        assert!(branch.verify(leaf, tree.root()));
     }
 }
